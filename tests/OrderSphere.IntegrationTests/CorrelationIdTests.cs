@@ -5,11 +5,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace OrderSphere.IntegrationTests;
 
-public class CorrelationIdTests : IClassFixture<WebApplicationFactory<Program>>
+public class CorrelationIdTests : IClassFixture<OrderSphereWebApplicationFactory>
 {
     private readonly HttpClient _client;
 
-    public CorrelationIdTests(WebApplicationFactory<Program> factory)
+    public CorrelationIdTests(OrderSphereWebApplicationFactory factory)
     {
         _client = factory.CreateClient();
     }

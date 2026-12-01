@@ -18,12 +18,12 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("Database")
-            ?? "Data Source=ordersphere.db;Pooling=true;";
-
-        services.AddDbContext<ApplicationDbContext>(options =>
+        services.AddDbContext<ApplicationDbContext>((sp, options) =>
         {
-            options.UseSqlite(connectionString);
+            var config = sp.GetRequiredService<IConfiguration>();
+            var dbConnectionString = config.GetConnectionString("Database")
+                ?? "Data Source=ordersphere.db;Pooling=true;";
+            options.UseSqlite(dbConnectionString);
         });
 
         services.AddScoped<IOrderRepository, OrderRepository>();

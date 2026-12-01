@@ -9,11 +9,11 @@ using OrderSphere.Application.Orders.DTOs;
 
 namespace OrderSphere.IntegrationTests;
 
-public class OrdersApiTests : IClassFixture<WebApplicationFactory<Program>>
+public class OrdersApiTests : IClassFixture<OrderSphereWebApplicationFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly OrderSphereWebApplicationFactory _factory;
 
-    public OrdersApiTests(WebApplicationFactory<Program> factory)
+    public OrdersApiTests(OrderSphereWebApplicationFactory factory)
     {
         _factory = factory;
     }

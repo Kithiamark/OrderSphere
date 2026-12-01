@@ -8,11 +8,11 @@ using OrderSphere.Api.Auth;
 
 namespace OrderSphere.IntegrationTests;
 
-public class AuthAndAuthorizationTests : IClassFixture<WebApplicationFactory<Program>>
+public class AuthAndAuthorizationTests : IClassFixture<OrderSphereWebApplicationFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly OrderSphereWebApplicationFactory _factory;
 
-    public AuthAndAuthorizationTests(WebApplicationFactory<Program> factory)
+    public AuthAndAuthorizationTests(OrderSphereWebApplicationFactory factory)
     {
         _factory = factory;
     }
@@ -143,11 +143,8 @@ public class AuthAndAuthorizationTests : IClassFixture<WebApplicationFactory<Pro
         var backupFile = body.GetProperty("backupFile").GetString();
         backupFile.Should().NotBeNullOrWhiteSpace();
 
-        // Cleanup generated test backup file
-        var fullPath = Path.Combine(AppContext.BaseDirectory, "backups", backupFile!);
-        if (File.Exists(fullPath))
-        {
-            File.Delete(fullPath);
-        }
+        // Verify the backup file actually exists inside the isolated backup folder
+        var fullPath = Path.Combine(_factory.BackupDirectory, backupFile!);
+        File.Exists(fullPath).Should().BeTrue();
     }
 }

@@ -7,12 +7,14 @@ using OrderSphere.Domain.Shared;
 
 namespace OrderSphere.IntegrationTests;
 
-public class DatabaseBackupRestoreTests : IClassFixture<WebApplicationFactory<Program>>
+public class DatabaseBackupRestoreTests : IClassFixture<OrderSphereWebApplicationFactory>
 {
+    private readonly OrderSphereWebApplicationFactory _factory;
     private readonly IServiceProvider _services;
 
-    public DatabaseBackupRestoreTests(WebApplicationFactory<Program> factory)
+    public DatabaseBackupRestoreTests(OrderSphereWebApplicationFactory factory)
     {
+        _factory = factory;
         _services = factory.Services;
     }
 
@@ -36,7 +38,7 @@ public class DatabaseBackupRestoreTests : IClassFixture<WebApplicationFactory<Pr
 
         // 2. ACT (Backup): Trigger online point-in-time backup
         string backupFilePath;
-        var backupDir = Path.Combine(AppContext.BaseDirectory, "test_backups");
+        var backupDir = _factory.BackupDirectory;
 
         using (var scope = _services.CreateScope())
         {
