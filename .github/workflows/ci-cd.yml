@@ -1,0 +1,78 @@
+name: OrderSphere CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  # =========================================================================
+  # 1. CONTINUOUS INTEGRATION (CI)
+  # Every commit must build, pass all unit & integration tests with 0 failures
+  # =========================================================================
+  build-and-test:
+    name: Build & Test (.NET 9)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Cache NuGet Packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'OrderSphere.sln') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore Dependencies
+        env:
+          DOTNET_SYSTEM_NET_DISABLEIPV6: 1
+        run: dotnet restore OrderSphere.sln
+
+      - name: Build Solution
+        run: dotnet build OrderSphere.sln --configuration Release --no-restore
+
+      - name: Run Unit & Integration Tests
+        run: dotnet test OrderSphere.sln --configuration Release --no-build --verbosity normal --logger "trx;LogFileName=test_results.trx"
+
+      - name: Publish Test Results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: '**/TestResults/*.trx'
+
+  # =========================================================================
+  # 2. CONTAINERIZE & SECURITY AUDIT
+  # Package production image using multi-stage Docker build
+  # =========================================================================
+  containerize:
+    name: Docker Build & Verification
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: ordersphere-api:${{ github.sha }},ordersphere-api:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

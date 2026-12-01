@@ -1,0 +1,38 @@
+services:
+  ordersphere-api:
+    image: ordersphere:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ordersphere-api
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - Logging__Console__FormatterName=json
+      # SQLite file stored inside the mounted /app/data folder so data survives restarts
+      - ConnectionStrings__Database=Data Source=/app/data/ordersphere.db;Pooling=true;
+      - Backup__Directory=/app/backups
+      # Override JWT_SECRET_KEY in a local .env file or shell before deploying to production
+      - Jwt__Issuer=OrderSphere.Api
+      - Jwt__Audience=OrderSphere.Client
+      - Jwt__SecretKey=${JWT_SECRET_KEY:-OrderSphere_Dev_Super_Secret_Signing_Key_Change_Me_32Chars!}
+      - Jwt__ExpirationMinutes=60
+    volumes:
+      # Bind mounts: inspect ordersphere.db directly from your host using sqlite3 ./data/ordersphere.db
+      - ./data:/app/data
+      - ./backups:/app/backups
+    healthcheck:
+      # Zero-dependency HTTP health probe (aspnet:9.0 image does not include curl)
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
