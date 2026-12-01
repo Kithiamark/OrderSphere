@@ -1,0 +1,59 @@
+@Host = http://localhost:5189
+
+### 1. Health Check (Public - verifies app + SQLite DB)
+GET {{Host}}/health
+
+### 2. Login as Alice (Customer) to get a JWT
+# @name loginAlice
+POST {{Host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "alice@ordersphere.dev",
+  "password": "AlicePass123!"
+}
+
+### 3. Inspect Decoded JWT Claims
+GET {{Host}}/api/v1/auth/me
+Authorization: Bearer {{loginAlice.response.body.accessToken}}
+
+### 4. Create a Draft Order (as Alice)
+# @name createOrder
+POST {{Host}}/api/v1/orders
+Authorization: Bearer {{loginAlice.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "currency": "USD"
+}
+
+### 5. Get Order by ID (EF Core Aggregate Read)
+GET {{Host}}/api/v1/orders/{{createOrder.response.body.orderId}}
+Authorization: Bearer {{loginAlice.response.body.accessToken}}
+
+### 6. Get Order Summary (Pooled Raw SQL Read)
+GET {{Host}}/api/v1/orders/{{createOrder.response.body.orderId}}/summary
+Authorization: Bearer {{loginAlice.response.body.accessToken}}
+
+### 7. Cancel Order
+POST {{Host}}/api/v1/orders/{{createOrder.response.body.orderId}}/cancel
+Authorization: Bearer {{loginAlice.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "reason": "Changed my mind"
+}
+
+### 8. Login as Admin
+# @name loginAdmin
+POST {{Host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@ordersphere.dev",
+  "password": "AdminPass123!"
+}
+
+### 9. Trigger Online SQLite Backup (Admin Only - Alice gets 403 Forbidden!)
+POST {{Host}}/api/v1/admin/backups
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
